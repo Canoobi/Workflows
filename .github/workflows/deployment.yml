@@ -96,8 +96,6 @@ jobs:
             cd "${{ inputs.repo_path }}"
             /bin/git pull
 
-  # Before the containers are stopped: a failed build must leave the running
-  # version alone, and a long one must not extend the downtime.
   build-docker-compose-file:
     if: >-
       ${{
