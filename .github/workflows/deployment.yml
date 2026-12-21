@@ -94,7 +94,7 @@ jobs:
           password: ${{ secrets.NAS_SSH_KEY }}
           script: |
             cd "${{ inputs.repo_path }}"
-            /bin/git pull
+            /bin/git pull --ff-only
 
   build-docker-compose-file:
     if: >-
