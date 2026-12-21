@@ -121,7 +121,7 @@ Der Workflow ist der Einstiegspunkt für aufrufende Repositories. Er stößt `de
 | Input | Pflicht | Standard | Zweck |
 |-------|---------|----------|-------|
 | `container_names` | nein | `""` | Container, die ohne Compose neu gestartet werden |
-| `run_pull_changes` | nein | `true` | Führt `git pull` im Repository-Verzeichnis aus |
+| `run_pull_changes` | nein | `true` | Führt `git pull --ff-only` im Repository-Verzeichnis aus: Der Deploy bricht ab, statt auf dem NAS einen Merge-Commit anzulegen (siehe unten) |
 | `run_stop_compose_containers` | nein | `false` | Führt `docker-compose down --remove-orphans` aus |
 | `run_build_docker_compose_file` | nein | `false` | Führt `docker-compose build` aus |
 | `run_start_compose_containers` | nein | `false` | Führt `docker-compose up -d` aus |
@@ -129,6 +129,20 @@ Der Workflow ist der Einstiegspunkt für aufrufende Repositories. Er stößt `de
 | `health_url` | nein | `""` | URL, die nach dem Deploy gesund antworten muss. Leer bedeutet: keine Prüfung |
 | `health_timeout_seconds` | nein | `180` | Wie lange auf eine gesunde Antwort gewartet wird |
 | `health_expected_status` | nein | `200` | Erwarteter HTTP-Statuscode |
+
+##### Pull nur per Vorspulen
+
+`deploy-changes` holt die Änderungen seit dem 21.12.2026 mit `git pull --ff-only`. Vorher legte ein einfaches `git pull` auf dem NAS einen Merge-Commit an, sobald dessen Stand nicht mehr direkt auf `origin/main` aufbaute. Das reichte einmal, danach kam mit jedem Deploy ein weiterer, nie gepushter Merge-Commit hinzu (bei TasteTwist zuletzt 67). Jetzt bricht der Deploy in diesem Fall mit `fatal: Not possible to fast-forward` ab, und auf dem NAS bleibt alles, wie es war.
+
+Abhilfe im Repository-Verzeichnis auf dem NAS:
+
+1. `git log --oneline --no-merges origin/main..HEAD` und `git diff --stat origin/main HEAD` ausführen. Geben beide nichts aus, liegt auf dem NAS nichts, was auf GitHub fehlt.
+2. Dann `git reset origin/main`. Das setzt nur den Zweig zurück; lokale Dateien wie eine geänderte `.env` und nicht versionierte Dateien bleiben. Nicht `git reset --hard`, das würde die `.env` zurücksetzen.
+3. Den Deploy neu starten.
+
+Gibt Schritt 1 etwas aus, erst klären, wohin diese Commits gehören.
+
+Lokal geänderte Dateien, die ein Deploy ebenfalls ändert, lassen den Pull weiterhin scheitern, mit und ohne `--ff-only`. Häufigster Fall war eine `package-lock.json`, die ein Container beim Start mit `npm install` umschrieb. Container, die im Repository-Verzeichnis installieren, nutzen deshalb `npm ci`: Es installiert genau die Lock-Datei und schreibt sie nicht um.
 
 ##### Verwaiste Container
 
