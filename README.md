@@ -130,12 +130,6 @@ Der Workflow ist der Einstiegspunkt für aufrufende Repositories. Er stößt `de
 | `health_timeout_seconds` | nein | `180` | Wie lange auf eine gesunde Antwort gewartet wird |
 | `health_expected_status` | nein | `200` | Erwarteter HTTP-Statuscode |
 
-##### Reihenfolge der Schritte
-
-Pull, Bau, Stoppen, Starten, Neustart einzelner Container, Verifikation. Abgeschaltete Schritte entfallen, nach einem gescheiterten Schritt läuft keiner der folgenden.
-
-Gebaut wird seit dem 21.12.2026 **vor** dem Stoppen. Scheitert der Bau, etwa weil eine Paketquelle nicht erreichbar ist, laufen die bisherigen Container weiter; vorher blieb der Dienst nach dem `down` unten. Außerdem dauert der Ausfall beim Deploy nur noch so lange wie Stoppen und Starten, nicht mehr so lange wie der Bau.
-
 ##### Verwaiste Container
 
 `docker-compose down` läuft seit dem 09.08.2026 mit `--remove-orphans`. Ohne das Flag überlebt ein Container, dessen Dienst aus der `docker-compose.yml` entfernt wurde, jedes `down` und `up -d`: Compose kennt ihn nicht mehr und fasst ihn deshalb nicht an. Er läuft mit dem alten Image weiter, belegt seinen Port und sieht für jede Überwachung wie ein gesunder Dienst aus. Genau so überlebte `InfraMonitor-SnmpExporter` am 09.08.2026 seinen eigenen Ausbau und musste von Hand entfernt werden.
