@@ -13,8 +13,10 @@ Dieses Projekt automatisiert wichtige Entwicklungs- und Deployment-Prozesse mit 
 | **test-app-android.yml** | Führt Android-App-Tests (Gradle) aus                  |
 | **test-backend-python.yml** | Führt Backend-Tests (Python) aus                      |
 | **test-backend-node.yml** | Führt Backend-Tests (Node) aus, optional mit Prisma   |
+| **build-backend-node.yml** | Baut ein Node-Backend, optional mit Audit und Prüfbefehl |
 | **test-frontend.yml** | Führt Frontend-Tests aus                              |
 | **test-e2e-playwright.yml** | Führt End-to-End-Tests mit Playwright aus             |
+| **validate-nginx-config.yml** | Prüft eine nginx-Konfiguration mit `nginx -t`       |
 | **deployment.yml** | Führt Deployment aus                                  |
 | **deploy-slash-commands.yml** | Führt Deployment von Slash-Befehlen aus               |
 | **trigger-deploy.yml** | Startet den Deployment-Prozess                        |
