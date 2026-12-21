@@ -96,33 +96,8 @@ jobs:
             cd "${{ inputs.repo_path }}"
             /bin/git pull
 
-  stop-compose-containers:
-    if: >-
-      ${{
-        inputs.run_stop_compose_containers &&
-        always() &&
-        needs.check-authorization.result == 'success' &&
-        (
-          !inputs.run_pull_changes ||
-          needs.deploy-changes.result == 'success'
-        )
-      }}
-    needs:
-      - check-authorization
-      - deploy-changes
-    runs-on: ubuntu-latest
-    steps:
-      - name: Stop compose containers
-        uses: appleboy/ssh-action@v1.2.5
-        with:
-          host: ${{ secrets.NAS_HOST }}
-          port: ${{ secrets.NAS_SSH_PORT }}
-          username: ${{ secrets.NAS_USER }}
-          password: ${{ secrets.NAS_SSH_KEY }}
-          script: |
-            cd "${{ inputs.repo_path }}"
-            echo "${{ secrets.NAS_SSH_KEY }}" | sudo -S /usr/local/bin/docker-compose down --remove-orphans
-
+  # Before the containers are stopped: a failed build must leave the running
+  # version alone, and a long one must not extend the downtime.
   build-docker-compose-file:
     if: >-
       ${{
@@ -132,16 +107,11 @@ jobs:
         (
           !inputs.run_pull_changes ||
           needs.deploy-changes.result == 'success'
-        ) &&
-        (
-          !inputs.run_stop_compose_containers ||
-          needs.stop-compose-containers.result == 'success'
         )
       }}
     needs:
       - check-authorization
       - deploy-changes
-      - stop-compose-containers
     runs-on: ubuntu-latest
     steps:
       - name: Build docker image
@@ -154,6 +124,38 @@ jobs:
           script: |
             cd "${{ inputs.repo_path }}"
             echo "${{ secrets.NAS_SSH_KEY }}" | sudo -S /usr/local/bin/docker-compose build
+
+  stop-compose-containers:
+    if: >-
+      ${{
+        inputs.run_stop_compose_containers &&
+        always() &&
+        needs.check-authorization.result == 'success' &&
+        (
+          !inputs.run_pull_changes ||
+          needs.deploy-changes.result == 'success'
+        ) &&
+        (
+          !inputs.run_build_docker_compose_file ||
+          needs.build-docker-compose-file.result == 'success'
+        )
+      }}
+    needs:
+      - check-authorization
+      - deploy-changes
+      - build-docker-compose-file
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stop compose containers
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.NAS_HOST }}
+          port: ${{ secrets.NAS_SSH_PORT }}
+          username: ${{ secrets.NAS_USER }}
+          password: ${{ secrets.NAS_SSH_KEY }}
+          script: |
+            cd "${{ inputs.repo_path }}"
+            echo "${{ secrets.NAS_SSH_KEY }}" | sudo -S /usr/local/bin/docker-compose down --remove-orphans
 
   start-compose-containers:
     if: >-
